@@ -1,5 +1,31 @@
 # Changelog
 
+## v2.2.0
+
+### Fixed
+
+- `sysconfig` refers to the C++ compiler by name (`CXX`, `LDCXXSHARED`), as it does for the C compiler, instead of by the build host path where `./configure` found it. Since python 3.14.6, that path could be a build-host-only wrapper such as `/usr/lib/ccache/g++`, making C++ extension builds fail on hosts without it. A compiler wrapper (`ccache`, `sccache`, `distcc`) explicitly configured into `sysconfig` is reported with a warning.
+
+### Bundled components
+
+| Component | Version | Why |
+|-----------|---------|-----|
+| OpenSSL | 3.5.9 → 3.5.10 | Security patch release, staying on the 3.5 LTS line |
+| libffi | 3.8.0 → 3.8.2 | Patch releases with security fixes |
+| xz | 5.8.4 → 5.8.5 | Security fixes |
+| SQLite | 3.53.4 → 3.54.1 | New line, now past its `.0` |
+| zlib | 1.3.2 → 1.4 | Several CVE fixes, breaking changes affect CMake/MSVC/Cygwin builds only |
+| zstd | 1.5.7 → 1.6.0 | CVE fix release, "highly recommended" upstream |
+
+These match [python-build-standalone](https://github.com/astral-sh/python-build-standalone)'s current choices, including the move to the zlib 1.4 and zstd 1.6.0 lines, except xz (5.8.5 is a security release newer than theirs).
+Every other component was re-checked against upstream: already current, or deliberately held back (see the `version` property comments).
+
+### Changed
+
+- Library use: `ModuleBuilder.version` is now always a `Version` (external modules used to report a `str`)
+
+_Also: refreshed the dependency lock, bumped `astral-sh/setup-uv` in CI._
+
 ## v2.1.0
 
 - portable-python's code is now checked by multiple type checkers on every change

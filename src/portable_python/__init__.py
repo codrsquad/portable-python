@@ -21,7 +21,7 @@ from string import Template
 
 import runez
 from runez.http import RestClient
-from runez.pyenv import PythonSpec
+from runez.pyenv import PythonSpec, Version
 from runez.render import Header, PrettyTable
 
 from portable_python.versions import PPG
@@ -506,8 +506,9 @@ class ModuleBuilder:
         """Is module with name either selected or usable as a shared lib, as determined via its telltale"""
         return self.modules.is_usable_module(name)
 
-    def cfg_version(self, default):
-        return PPG.config.get_value("%s-version" % self.m_name) or default
+    def cfg_version(self, default: str) -> Version:
+        # str(): a version in yaml config may have been parsed as a float (eg: `gdbm-version: 1.26`)
+        return Version(str(PPG.config.get_value("%s-version" % self.m_name) or default))
 
     def cfg_http_headers(self):
         if config_http_headers := PPG.config.get_value("%s-http-headers" % self.m_name):
@@ -554,9 +555,12 @@ class ModuleBuilder:
         return self.cfg_src_suffix()
 
     @property
-    def version(self):
-        """Version to use"""
-        return self.parent_module and self.parent_module.version
+    def version(self) -> Version:
+        """Version to use, sub-modules (such as tcl/tk/tix) share the version of their parent module by default"""
+        if self.parent_module is None:
+            return self.setup.python_spec.version  # Top of the module tree: the python being built
+
+        return self.parent_module.version
 
     @property
     def deps(self):
@@ -821,10 +825,6 @@ class PythonBuilder(ModuleBuilder):
             self._bin_python = bin_python
 
         return self._bin_python
-
-    @property
-    def version(self):
-        return self.setup.python_spec.version
 
     def xenv_LDFLAGS(self):
         """Python builder does not reuse the common setting"""

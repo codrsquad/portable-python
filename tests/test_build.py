@@ -1,7 +1,10 @@
+import os
 from unittest.mock import patch
 
 import runez
 
+from portable_python import BuildSetup, required_python_spec
+from portable_python.cpython import Cpython
 from portable_python.versions import PPG
 
 
@@ -24,7 +27,7 @@ def test_build_free_threaded(cli):
     cli.run("-n", "-tmacos-arm64", "build", "3.14.4t", "-mreadline,tkinter")
     assert cli.succeeded
     assert " --enable-aqua=yes" in cli.logged  # tk on macos
-    assert "zstd         1.5.7    static*  [auto-selected] Required for 3.14 and up" in cli.logged
+    assert "zstd         1.6.0    static*  [auto-selected] Required for 3.14 and up" in cli.logged
     assert " --disable-gil" in cli.logged
     assert "env LIBMPDEC_LIBS=build/deps/lib/libmpdec.a" in cli.logged
     assert "env LIBREADLINE_LIBS=-Lbuild/deps/lib -lreadline -lncursesw" in cli.logged
@@ -134,3 +137,48 @@ def test_finalization(cli, monkeypatch):
         assert f"PEP 668: Cleaned 2 build artifacts (0 B): pip pip{f.mm}" in cli.logged
         # bin/ exes remain unchanged with --prefix
         assert list(runez.readlines(f.destdir / "opt/foo/bin/some-exe")) == ["#!.../bin/python3", "hello"]
+
+
+SAMPLE_MAKEFILE = """
+CC=\t\tgcc -pthread
+CXX=\t\t{cxx}
+LDSHARED=\t$(CC) -shared
+LDCXXSHARED=\t$(CXX) -shared
+"""
+
+
+def testgroom_makefile_compilers(temp_folder, logged, monkeypatch):
+    PPG.grab_config(target="linux-x86_64")
+    python_builder = BuildSetup(required_python_spec("3.14.6")).python_builder
+    assert isinstance(python_builder, Cpython)
+    python_builder.groom_makefile_compilers()  # No Makefile yet (dryrun mode): no-op
+    assert not logged
+
+    # Since 3.14.6, ./configure records the absolute path of the C++ compiler found on PATH (here: a ccache masquerade folder)
+    wrapper = os.path.abspath("ccache/g++")
+    runez.write(wrapper, "#!/bin/sh\n", logger=None)
+    os.chmod(wrapper, 0o755)
+    monkeypatch.setenv("PATH", os.path.dirname(wrapper))
+    monkeypatch.delenv("CXX", raising=False)
+    for path in ("Makefile.pre", "Makefile"):
+        runez.write(path, SAMPLE_MAKEFILE.format(cxx=f"{wrapper} -pthread"), logger=None)
+
+    python_builder.groom_makefile_compilers()
+    for path in ("Makefile.pre", "Makefile"):
+        assert list(runez.readlines(path))[2] == "CXX=\t\tg++ -pthread"  # Bare name, compilation still uses the same g++ via PATH
+
+    logged.pop()
+    python_builder.groom_makefile_compilers()  # Already bare: no-op
+    assert not logged
+
+    # A CXX that is not the one found on PATH is left as-is (as is a CXX explicitly provided by the user)
+    runez.write("Makefile", SAMPLE_MAKEFILE.format(cxx="/usr/bin/g++"), logger=None)
+    python_builder.groom_makefile_compilers()
+    assert list(runez.readlines("Makefile"))[2] == "CXX=\t\t/usr/bin/g++"
+
+    # A compiler wrapper explicitly provided by the user ends up in sysconfig, with a warning
+    monkeypatch.setenv("CXX", wrapper)
+    runez.write("Makefile", SAMPLE_MAKEFILE.format(cxx=wrapper), logger=None)
+    python_builder.groom_makefile_compilers()
+    assert f"sysconfig will record compiler wrapper 'CXX={wrapper}'" in logged.pop()
+    assert list(runez.readlines("Makefile"))[2] == f"CXX=\t\t{wrapper}"  # User provided CXX is not modified

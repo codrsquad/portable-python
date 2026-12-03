@@ -87,7 +87,7 @@ def test_edge_cases(temp_folder, monkeypatch, logged):
 
     mb = ModuleBuilder(setup)
     assert not mb.url
-    assert not mb.version
+    assert mb.version == "3.9.6"  # Top-level module: version of the python being built
     mb.resolved_telltale = "foo.h"
     mb.m_debian = "-foo"
     outcome, reason = mb.linker_outcome(is_selected=True)

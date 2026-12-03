@@ -2,10 +2,10 @@ import configparser
 import datetime
 import os
 import re
+import shutil
 
 import runez
 import yaml
-from runez.pyenv import Version
 
 from portable_python import LOG, patch_file, patch_folder, PPG, PythonBuilder
 from portable_python.external.xcpython import Bdb, Bzip2, Gdbm, LibFFI, Mpdec, Openssl, Readline, Sqlite, Uuid, Xz, Zlib, Zstd
@@ -19,6 +19,11 @@ test_class test_cmath test_codecs test_compile test_complex test_csv test_decima
 test_hashlib test_io test_iter test_json test_long test_math test_memoryview test_pickle test_re test_set test_slice
 test_struct test_threading test_time test_traceback test_unicode
 """
+
+# Compiler commands that ./configure records in the Makefile end up in sysconfig, and are used to build C/C++ extensions
+RX_MAKEFILE_COMPILER = re.compile(r"^(CC|CXX|LDSHARED|LDCXXSHARED)=[ \t]*(.*?)[ \t]*$", flags=re.MULTILINE)
+# Compiler wrappers that may exist on the build host only, recording them in sysconfig is worth a warning
+RX_COMPILER_WRAPPER = re.compile(r"\b(ccache|sccache|distcc)\b")
 
 
 def represented_yaml(key_value_pairs):
@@ -164,7 +169,7 @@ class Cpython(PythonBuilder):
         tkinter = self.active_module(TkInter)
         if tkinter:
             # TODO: this doesn't seem to be enough, on macos cpython's ./configure still picks up the shared macos tcl/tk libs
-            version = Version(tkinter.version)
+            version = tkinter.version
             yield f"--with-tcltk-includes=-I{self.deps}/include"
 
             lib_dir_flags = " ".join(f"-L{lib_dir}" for lib_dir in self.deps_lib_dirs)
@@ -246,6 +251,7 @@ class Cpython(PythonBuilder):
 
     def _do_linux_compile(self):
         self.run_configure("./configure", self.c_configure_args(), prefix=self.c_configure_prefix)
+        self.groom_makefile_compilers()
         make_args = []
         if self.version < "3.8":
             pgo_tests = runez.joined(runez.flattened(PGO_TESTS, split=True))
@@ -254,6 +260,48 @@ class Cpython(PythonBuilder):
         self.run_make(*make_args)
         # Don't parallelize `make install`, see https://github.com/python/cpython/issues/109796
         self.run_make("install", f"DESTDIR={self.destdir}")
+
+    def groom_makefile_compilers(self):
+        """
+        Keep the compiler commands that end up in sysconfig usable on hosts other than the build host.
+
+        ./configure looks up the C++ compiler on PATH (so that a missing one is noticed at configure time),
+        and records it by the absolute path where it found it, a path that is specific to the build host.
+        For example `/usr/lib/ccache/g++`, when a compiler cache masquerade folder is first on PATH.
+        A portable python builds extensions on other hosts: refer to the compiler by name (as for the C compiler),
+        to be found on that host's PATH. The build is unchanged: on the build host, that name resolves to the same path.
+        A `CXX` explicitly provided by the user is left alone.
+        """
+        makefile = "Makefile"
+        if not os.path.exists(makefile):
+            return  # Not configured (dryrun mode)
+
+        with open(makefile) as fh:
+            compilers = dict(RX_MAKEFILE_COMPILER.findall(fh.read()))
+
+        cxx = compilers.get("CXX")
+        if cxx and not self._is_cxx_preset():
+            program, _, flags = cxx.partition(" ")
+            bare_name = os.path.basename(program)
+            if program != bare_name and shutil.which(bare_name) == program:
+                # Makefile.pre first: Makefile is generated from it, and must not end up older than it
+                for path in ("Makefile.pre", makefile):
+                    patch_file(path, rf"^(CXX=[ \t]*){re.escape(program)}(?=[ \t]|$)", rf"\g<1>{bare_name}")
+
+                compilers["CXX"] = runez.joined(bare_name, flags)
+
+        for name, command in sorted(compilers.items()):
+            if RX_COMPILER_WRAPPER.search(command):
+                LOG.warning(
+                    "sysconfig will record compiler wrapper '%s=%s', extensions won't build on hosts without it"
+                    " (a wrapper masquerade folder on PATH applies to the build only)",
+                    name,
+                    command,
+                )
+
+    def _is_cxx_preset(self):
+        """Did the user explicitly provide which C++ compiler to use? (via env var, or `CXX=` in `cpython-configure`)"""
+        return bool(os.environ.get("CXX")) or any(x.startswith("CXX=") for x in self.c_configure_args_from_config)
 
     def _finalize(self):
         is_shared = self.setup.prefix or self.has_configure_opt("--enable-shared", "yes")
