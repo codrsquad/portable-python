@@ -42,7 +42,7 @@ To statically link a new C library into CPython, add a [`ModuleBuilder`](/archit
            self.run_make("install")
    ```
 
-2. **Set the declarative attributes**: `m_telltale` (see [telltale detection](/concepts/telltale-detection.md)), `m_debian` with the right sigil, and `m_include`/`m_build_cwd` if needed.
+2. **Set the declarative attributes**: `m_telltale` (see [telltale detection](/concepts/telltale-detection.md)), `m_debian` with the right sigil, `m_provides` (the python modules relying on it, see [module checks](/concepts/module-checks.md)), and `m_include`/`m_build_cwd` if needed. If those python modules can be exercised beyond importing them, add a smoke test to `SMOKE_TESTS` in `external/_inspect.py`.
 
 3. **Implement source resolution**: `url` and `version` (using `cfg_url`/`cfg_version` so config overrides work).
 

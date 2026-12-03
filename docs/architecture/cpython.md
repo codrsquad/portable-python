@@ -26,4 +26,4 @@ After `make install`, a portable build's interpreter still thinks it lives at th
 - **Trim** — remove tests / idle / 2to3 before byte-compiling, then prune seldom-used pycaches after (driven by the `cpython-clean-*` config).
 - **Byte-compile** the standard library.
 - **Relativize** — rewrite `bin/` shebangs and the absolute paths baked into `sysconfig` so everything resolves relative to the install's own location.
-- **Verify** — sanity-check that `venv` works in the finished build.
+- **Verify** — sanity-check that `venv` works in the finished build, and [check the python modules](/concepts/module-checks.md) relying on external modules.

@@ -109,6 +109,7 @@ class TkInter(ModuleBuilder):
 
     m_debian = "-tk-dev"
     m_telltale = "{include}/tk {include}/tk.h"
+    m_provides = "_tkinter"
 
     @classmethod
     def candidate_modules(cls):
