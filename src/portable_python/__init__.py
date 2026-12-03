@@ -597,10 +597,15 @@ class ModuleBuilder:
             yield from (f"-L{lib_dir}" for lib_dir in self.deps_lib_dirs)
 
     def xenv_PATH(self):
-        yield f"{self.deps}/bin"
-        yield from os.environ.get("PATH", "").split(":")
-        yield "/usr/bin"
-        yield "/bin"
+        paths = [f"{self.deps}/bin", *os.environ.get("PATH", "").split(os.pathsep), "/usr/bin", "/bin"]
+        if not PPG.config.get_value("allow-homebrew"):
+            # Remove any mention of /opt/homebrew from PATH (reduce chances of dynamic links to homebrew)
+            revised = [x for x in paths if not x.startswith("/opt/homebrew")]
+            if revised != paths:
+                LOG.info("Removed /opt/homebrew mentions from PATH")
+                paths = revised
+
+        yield from paths
 
     def xenv_LD_LIBRARY_PATH(self):
         yield from os.environ.get("LD_LIBRARY_PATH", "").split(":")
@@ -706,16 +711,6 @@ class ModuleBuilder:
                 runez.decompress(path, self.m_src_build, simplify=True)
 
                 env_vars = self._get_env_vars()
-                if not PPG.config.get_value("allow-homebrew"):
-                    # Remove any mention of /opt/homebrew from PATH (reduce chances of dynamic links to homebrew)
-                    path_env_var = env_vars.get("PATH")
-                    if path_env_var:
-                        _paths = os.environ.get("PATH", "").split(":")
-                        _revised = [p for p in _paths if not p.startswith("/opt/homebrew")]
-                        if _revised != _paths:
-                            LOG.info("Removed /opt/homebrew mentions from PATH")
-                            env_vars["PATH"] = runez.joined(_revised, delimiter=":")
-
                 prev_env_vars = {}
                 for var_name, value in env_vars.items():
                     LOG.info("env %s=%s", var_name, runez.short(value, size=2048))
