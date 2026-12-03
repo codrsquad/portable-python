@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.2.0
+
+- Bug fixes:
+  - `sysconfig` refers to the C++ compiler by name (`CXX`, `LDCXXSHARED`), as for the C compiler, not by the build host path where `./configure` found it (such as `/usr/lib/ccache/g++`, which made C++ extension builds fail on hosts without ccache, from python 3.14.6). A compiler wrapper (`ccache`, `sccache`, `distcc`) explicitly configured into `sysconfig` is reported with a warning
+
 ## v2.1.0
 
 - portable-python's code is now checked by multiple type checkers on every change
