@@ -25,6 +25,16 @@ portable-python is configured via a YAML file — by default `portable-python.ym
 | `cpython-compile-all` | bool | Whether to byte-compile the stdlib. |
 | `cpython-additional-packages` | list | Extra pip packages to install into the build. |
 | `cpython-use-github` | bool | Fetch the available version list from GitHub tags instead of python.org. |
+| `cpython-clean` | list | Extra globs removed in the second cleanup pass, along with `cpython-clean-2nd-pass`. |
+| `cpython-symlink` | list | Files to ensure exist in the install (default: `bin/python`), symlinked to the matching main file (eg: `bin/python3.14`). |
+| `cpython-validate-script` | path | Python script run with the freshly built python before packaging, the build fails if it fails. Relative to the config file that sets it. |
+| `cpython-check-venvs` | string | Check that the built python can create a venv: `venv` (default), `copies` (`--copies` venv), `all` (both), or `""` to skip. |
+| `cpython-pep668-externally-managed` | map | Mark the install as [externally managed](https://peps.python.org/pep-0668/): its keys are written to `EXTERNALLY-MANAGED` (an `Error` key is required), and `bin/pip*` are removed. |
+| `allowed-system-libs` | regex | Opt-in: fail a portable build (no `--prefix`, no `--enable-shared`) if its `.so` files link a system library whose path doesn't match. Also used by `inspect` (unless `--prefix`). |
+| `isolate-usr-local` | string | macOS: keep `./configure` from picking up libraries in `/usr/local`, see [folder masking](/concepts/folder-masking.md). |
+| `env` | map | Extra env vars set while compiling every module (eg: `MACOSX_DEPLOYMENT_TARGET`, `13` by default on macOS). Env vars computed by portable-python itself (eg: `PATH`, `LDFLAGS`) take precedence. |
+| `manifest` | map | Files written into the install, see below. |
+| `compiled-by` | string | Recorded as `compiled-by` in the build-info manifest (default: portable-python's PyPI URL). The `PP_ORIGIN` env var takes precedence. |
 | `include` | path | Layer another config file (a leading `+` puts it in front). |
 | `allow-homebrew` | bool | Keep `/opt/homebrew` folders in the `PATH` used to compile modules (removed by default, to reduce the chances of linking against homebrew libraries on macOS). |
 
@@ -57,6 +67,18 @@ Replace `{module}` with the lowercased module name (e.g. `openssl`):
 | `{module}-patches` | Source patches to apply before compiling. |
 | `{module}-debian` | Debian package name for dependency detection. |
 
+The `cpython-clean*` globs can also be given per platform, with a `-{platform}` suffix (eg: `cpython-clean-1st-pass-linux`), applied in addition to the generic ones.
+
+## `manifest`
+
+Files written in the install folder (relative paths), set a key to `""` to not write that file (a key with no value means: use the default).
+
+| Key | Default | Content |
+|-----|---------|---------|
+| `build-info` | `.manifest.yml` | How the build was done: cpython version and source, selected modules, `./configure` args, compilation info (date, host, `compiled-by`), and `additional-info`. |
+| `inspection-report` | `.inspection-report.yml` | Report of the built python's modules and `.so` files (same as the `inspect` command). |
+| `additional-info` | | Map of extra info to record in `build-info`, a value of the form `$NAME` is expanded from env var `NAME`. |
+
 ## Platform-specific overrides
 
 Sections named for a platform (`linux`, `macos`, `windows`) override generic keys; the most specific match for `PPG.target` wins. `MACOSX_DEPLOYMENT_TARGET` defaults to `13` (Ventura).
@@ -80,4 +102,16 @@ openssl-http-headers:
 # Per-platform configure args
 macos:
   openssl-configure: --with-terminfo-dirs=/usr/share/terminfo
+
+manifest:
+  additional-info:
+    support: python-team@example.com
+    build-url: $BUILD_URL
+
+cpython-validate-script: validate.py   # Next to this config file
+cpython-pep668-externally-managed:
+  Error: Global pip installations are not allowed, please use a virtual environment.
+
+linux:
+  allowed-system-libs: "(/usr)?/lib/.*"
 ```
