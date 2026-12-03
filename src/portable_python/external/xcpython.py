@@ -136,8 +136,9 @@ class LibFFI(ModuleBuilder):
     @property
     def version(self):
         # python-build-standalone moved from 3.4.8 straight to 3.8.0 in Oct 2026 (their PR #1302), follow their lead
+        # 3.8.x patch releases carry security fixes (3.8.2: GHSA advisories), keep current within the line
         # Check https://github.com/libffi/libffi/releases
-        return self.cfg_version("3.8.0")
+        return self.cfg_version("3.8.2")
 
     def c_configure_args(self):
         if config_args := self.cfg_configure(self.deps_lib_dir, self.deps_lib64_dir):
@@ -186,7 +187,7 @@ class Openssl(ModuleBuilder):
         # Stay on the 3.5 LTS line: 3.6.x and 4.0.x have shipped but are not verified for cpython builds
         # (python-build-standalone pins 3.5.x as well)
         # Check https://github.com/openssl/openssl/releases and https://endoflife.date/openssl
-        return self.cfg_version("3.5.9")
+        return self.cfg_version("3.5.10")
 
     def c_configure_args(self):
         if config_args := self.cfg_configure(self.deps_lib_dir, self.deps_lib64_dir):
@@ -320,9 +321,10 @@ class Sqlite(ModuleBuilder):
 
     @property
     def version(self):
-        # 3.53.x gets frequent fix-only releases, keep current within the line
+        # Fix-only releases are frequent within a line, keep current; move to a new line once its .1 is out
+        # (3.54.1, also used by python-build-standalone)
         # Check https://sqlite.org/changes.html (avoid withdrawn releases like 3.52.0)
-        return self.cfg_version("3.53.4")
+        return self.cfg_version("3.54.1")
 
     def c_configure_args(self):
         if config_args := self.cfg_configure(self.deps_lib_dir, self.deps_lib64_dir):
@@ -389,8 +391,9 @@ class Xz(ModuleBuilder):
 
     @property
     def version(self):
+        # 5.8.x patch releases carry security fixes (5.8.5), keep current within the line
         # Check https://github.com/tukaani-project/xz/releases
-        return self.cfg_version("5.8.4")
+        return self.cfg_version("5.8.5")
 
     def c_configure_args(self):
         if config_args := self.cfg_configure(self.deps_lib_dir, self.deps_lib64_dir):
@@ -433,8 +436,10 @@ class Zlib(ModuleBuilder):
 
     @property
     def version(self):
+        # 1.4 fixes several CVEs, its breaking changes are CMake/MSVC/Cygwin only (we use ./configure)
+        # python-build-standalone moved to 1.4 as well
         # Check https://zlib.net/ and https://github.com/madler/zlib/releases
-        return self.cfg_version("1.3.2")
+        return self.cfg_version("1.4")
 
     def c_configure_args(self):
         if config_args := self.cfg_configure(self.deps_lib_dir, self.deps_lib64_dir):
@@ -474,8 +479,10 @@ class Zstd(ModuleBuilder):
 
     @property
     def version(self):
+        # 1.6.0 was released early as a CVE fix (CVE-2026-124851), upstream "highly recommends" it
+        # python-build-standalone moved to 1.6.0 as well
         # Check https://github.com/facebook/zstd/releases
-        return self.cfg_version("1.5.7")
+        return self.cfg_version("1.6.0")
 
     def _do_linux_compile(self):
         # Notably, this does not build when given a relative path.

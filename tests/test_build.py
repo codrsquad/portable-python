@@ -27,7 +27,7 @@ def test_build_free_threaded(cli):
     cli.run("-n", "-tmacos-arm64", "build", "3.14.4t", "-mreadline,tkinter")
     assert cli.succeeded
     assert " --enable-aqua=yes" in cli.logged  # tk on macos
-    assert "zstd         1.5.7    static*  [auto-selected] Required for 3.14 and up" in cli.logged
+    assert "zstd         1.6.0    static*  [auto-selected] Required for 3.14 and up" in cli.logged
     assert " --disable-gil" in cli.logged
     assert "env LIBMPDEC_LIBS=build/deps/lib/libmpdec.a" in cli.logged
     assert "env LIBREADLINE_LIBS=-Lbuild/deps/lib -lreadline -lncursesw" in cli.logged
