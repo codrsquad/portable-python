@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- macOS: `isolate-usr-local` defaults to `auto`, which now masks `/usr/local` only when Homebrew is installed there (`/usr/local/bin/brew`), instead of looking for specific headers. Use `isolate-usr-local: none` to turn isolation off
+
 ### Fixed
 
 - On macOS with `/opt/homebrew` on `PATH`, removing it from the `PATH` used to compile modules also dropped the folder where already compiled modules install their binaries (`deps/bin`), and the `/usr/bin:/bin` fallback

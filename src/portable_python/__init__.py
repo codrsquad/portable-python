@@ -98,12 +98,13 @@ def correct_permissions(path: pathlib.Path, expected: int, dryrun: runez.DryrunS
 
 class FolderMask:
     """
-    Unfortunately, python source ./configure and setup.py looks at /usr/local/... we DON'T want that for a portable build
-    as that implies machine where our binary would run must also have the /usr/local/... stuff
-    TODO: find a less hacky way of doing this, or contribute an upstream option to stop looking at /usr/local/
+    On macos, Apple's clang looks for headers and libraries in /usr/local/include and /usr/local/lib by default,
+    a portable build must not pick up libraries from there (the machine where it runs would need them as well).
+    This is where Intel homebrew installs (/opt/homebrew, used on Apple silicon, is not looked at by default).
 
-    On macos, we temporarily mask /usr/local with an empty RAM disk mount...
+    We temporarily mask /usr/local/{etc,include,lib,opt} with an empty RAM disk mount...
     This is unfortunately global, and will temporarily mask /usr/local for other workers on the same macos box as well
+    This may go away in the future, if no longer needed (Intel macs are on their way out).
     """
 
     def __init__(self, target_folder):
@@ -149,22 +150,17 @@ class BuildContext:
         Returns
         -------
         str | None
-            What strategy to use to work around the fact that python's ./configure script looks at /usr/local
+            What strategy to use to work around the fact that the compiler looks at /usr/local on macos
         """
         v = PPG.config.get_value("isolate-usr-local")
-        if v == "auto":
-            v = None
-            folder = os.path.join(self.usr_local, "include")
-            if PPG.target.is_macos and os.path.isdir(folder):
-                fnames = ["libintl.h"]
-                if self.setup.python_builder.active_module("gdbm"):
-                    fnames.append("dbm.h")
-                    fnames.append("gdbm.h")
+        if v == "none":
+            return None
 
-                for fname in fnames:
-                    fpath = os.path.join(folder, fname)
-                    if os.path.exists(fpath):
-                        return "mount-shadow"
+        if v == "auto":
+            # A homebrew installation in /usr/local (Intel, or Rosetta on Apple silicon) means lots of libraries there
+            # Otherwise, any dynamic link to a library in /usr/local still gets reported as a build failure at the end
+            brew = os.path.join(self.usr_local, "bin", "brew")
+            return "mount-shadow" if PPG.target.is_macos and os.path.exists(brew) else None
 
         return v
 

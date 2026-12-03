@@ -75,3 +75,18 @@ def test_cleanup(cli, monkeypatch):
         assert "mount failed" in cli.logged
         assert f"Cleaning up isolation hack/mask for {os.getcwd()}/etc" in cli.logged
         assert f"Cleaning up isolation hack/mask for {os.getcwd()}/include" in cli.logged
+
+    # 'auto' (the default on macos) masks /usr/local only when homebrew is installed there
+    cli.run("-ntmacos-arm64", "build", f.version)
+    assert cli.succeeded
+    assert "isolate-usr-local: mount-shadow" in cli.logged
+
+    runez.write("pp.yml", "isolate-usr-local: none", logger=None)
+    cli.run("-ntmacos-arm64", "-cpp.yml", "build", f.version)
+    assert cli.succeeded
+    assert "isolate-usr-local" not in cli.logged
+
+    runez.delete("bin/brew", logger=None)
+    cli.run("-ntmacos-arm64", "build", f.version)
+    assert cli.succeeded
+    assert "isolate-usr-local" not in cli.logged
