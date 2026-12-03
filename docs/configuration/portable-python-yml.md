@@ -3,7 +3,7 @@ type: Configuration
 title: portable-python.yml
 description: The YAML configuration file controlling folders, module selection, configure flags, cleanup, and per-module overrides — with platform-specific sections.
 tags: [configuration, yaml, config]
-timestamp: 2026-06-23T00:00:00Z
+timestamp: 2026-12-03T00:00:00Z
 ---
 
 # portable-python.yml
@@ -26,6 +26,7 @@ portable-python is configured via a YAML file — by default `portable-python.ym
 | `cpython-additional-packages` | list | Extra pip packages to install into the build. |
 | `cpython-use-github` | bool | Fetch the available version list from GitHub tags instead of python.org. |
 | `include` | path | Layer another config file (a leading `+` puts it in front). |
+| `allow-homebrew` | bool | Keep `/opt/homebrew` folders in the `PATH` used to compile modules (removed by default, to reduce the chances of linking against homebrew libraries on macOS). |
 
 ## `folders`
 

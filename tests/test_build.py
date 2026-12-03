@@ -147,7 +147,7 @@ LDCXXSHARED=\t$(CXX) -shared
 """
 
 
-def testgroom_makefile_compilers(temp_folder, logged, monkeypatch):
+def test_groom_makefile_compilers(temp_folder, logged, monkeypatch):
     PPG.grab_config(target="linux-x86_64")
     python_builder = BuildSetup(required_python_spec("3.14.6")).python_builder
     assert isinstance(python_builder, Cpython)
@@ -182,3 +182,18 @@ def testgroom_makefile_compilers(temp_folder, logged, monkeypatch):
     python_builder.groom_makefile_compilers()
     assert f"sysconfig will record compiler wrapper 'CXX={wrapper}'" in logged.pop()
     assert list(runez.readlines("Makefile"))[2] == f"CXX=\t\t{wrapper}"  # User provided CXX is not modified
+
+
+def test_path_homebrew(cli, monkeypatch):
+    monkeypatch.setenv("PATH", "/opt/homebrew/bin:/usr/local/bin:/opt/homebrew/sbin")
+    cli.run("-n", "-tmacos-arm64", "build", "3.14.4", "-mxz")
+    assert cli.succeeded
+    assert "Removed /opt/homebrew mentions from PATH" in cli.logged
+    # Folder where external modules install their binaries is still first in PATH, followed by the /usr/bin:/bin fallback
+    assert "env PATH=build/deps/bin:/usr/local/bin:/usr/bin:/bin\n" in cli.logged
+
+    runez.write("pp.yml", "allow-homebrew: true", logger=None)
+    cli.run("-n", "-tmacos-arm64", "-cpp.yml", "build", "3.14.4", "-mxz")
+    assert cli.succeeded
+    assert "Removed /opt/homebrew" not in cli.logged
+    assert "env PATH=build/deps/bin:/opt/homebrew/bin:/usr/local/bin:/opt/homebrew/sbin:/usr/bin:/bin\n" in cli.logged
