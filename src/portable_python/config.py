@@ -69,6 +69,7 @@ windows:
 macos:
   env:
     MACOSX_DEPLOYMENT_TARGET: 13  # Ventura, released June 2022
+  isolate-usr-local: auto  # Mask /usr/local only if homebrew is installed there
 """
 
 

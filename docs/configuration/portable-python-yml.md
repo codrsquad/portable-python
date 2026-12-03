@@ -31,7 +31,7 @@ portable-python is configured via a YAML file — by default `portable-python.ym
 | `cpython-check-venvs` | string | Check that the built python can create a venv: `venv` (default), `copies` (`--copies` venv), `all` (both), or `""` to skip. |
 | `cpython-pep668-externally-managed` | map | Mark the install as [externally managed](https://peps.python.org/pep-0668/): its keys are written to `EXTERNALLY-MANAGED` (an `Error` key is required), and `bin/pip*` are removed. |
 | `allowed-system-libs` | regex | Opt-in: fail a portable build (no `--prefix`, no `--enable-shared`) if its `.so` files link a system library whose path doesn't match. Also used by `inspect` (unless `--prefix`). |
-| `isolate-usr-local` | string | macOS: keep `./configure` from picking up libraries in `/usr/local`, see [folder masking](/concepts/folder-masking.md). |
+| `isolate-usr-local` | string | macOS: keep the build from picking up libraries in `/usr/local`: `auto` (default, masks `/usr/local` if Homebrew is installed there), `mount-shadow`, `gettext-tiny` or `none`, see [folder masking](/concepts/folder-masking.md). |
 | `env` | map | Extra env vars set while compiling every module (eg: `MACOSX_DEPLOYMENT_TARGET`, `13` by default on macOS). Env vars computed by portable-python itself (eg: `PATH`, `LDFLAGS`) take precedence. |
 | `manifest` | map | Files written into the install, see below. |
 | `compiled-by` | string | Recorded as `compiled-by` in the build-info manifest (default: portable-python's PyPI URL). The `PP_ORIGIN` env var takes precedence. |
