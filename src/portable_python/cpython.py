@@ -6,7 +6,6 @@ import shutil
 
 import runez
 import yaml
-from runez.pyenv import Version
 
 from portable_python import LOG, patch_file, patch_folder, PPG, PythonBuilder
 from portable_python.external.xcpython import Bdb, Bzip2, Gdbm, LibFFI, Mpdec, Openssl, Readline, Sqlite, Uuid, Xz, Zlib, Zstd
@@ -170,7 +169,7 @@ class Cpython(PythonBuilder):
         tkinter = self.active_module(TkInter)
         if tkinter:
             # TODO: this doesn't seem to be enough, on macos cpython's ./configure still picks up the shared macos tcl/tk libs
-            version = Version(tkinter.version)
+            version = tkinter.version
             yield f"--with-tcltk-includes=-I{self.deps}/include"
 
             lib_dir_flags = " ".join(f"-L{lib_dir}" for lib_dir in self.deps_lib_dirs)

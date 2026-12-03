@@ -170,9 +170,9 @@ class Openssl(ModuleBuilder):
 
     @property
     def url(self):
-        if self.version and self.version.startswith("1.1.1"):
+        if self.version.text.startswith("1.1.1"):
             # Not sure why URL suddenly changed for this on github...
-            vfolder = self.version.replace(".", "_")
+            vfolder = self.version.text.replace(".", "_")
             return (
                 self.cfg_url(self.version)
                 or f"https://github.com/openssl/openssl/releases/download/OpenSSL_{vfolder}/openssl-{self.version}.tar.gz"
