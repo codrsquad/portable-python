@@ -5,7 +5,8 @@
 ### Added
 
 - At the end of a build, the python modules relying on external modules are imported and smoke tested in the built python: the build fails if one that the build compiled (or listed in the new `cpython-required-modules` setting) is absent, broken, or reports another library version than the one compiled. Modules relying on libraries found on the build host are reported with a warning. See [module checks](docs/concepts/module-checks.md)
-- `inspect` smoke tests modules as well, and marks them in its report: ✅ passed, ❌ failed (module imports, but is broken). For a python built by portable-python, it fails if a module relying on an external module that was compiled is not working (as recorded in its `.manifest.yml`)
+- `inspect` smoke tests modules as well, and marks them in its report: ✅ passed, ❌ failed (module imports, but is broken), ⚠️ reports another library version than the one compiled. For a python built by portable-python, it fails if a module relying on an external module that was compiled (or a required module) is not working, as recorded in its `.manifest.yml`
+- `.manifest.yml` records compiled sub-modules (such as `ncurses`, with `readline`) in `static`, and the new `required-modules`
 
 ### Changed
 

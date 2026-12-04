@@ -12,7 +12,7 @@ from portable_python.versions import PPG
 
 
 def module_info(name, **payload):
-    return ModuleInfo(cast("PythonInspector", None), name, payload)
+    return ModuleInfo(Mock(spec=PythonInspector), name, payload)
 
 
 def python_builder(modules=None) -> Cpython:
@@ -103,7 +103,15 @@ def test_smoke_tests():
 
 SAMPLE_MANIFEST = """
 cpython:
-  static: openssl:3.5.10 readline:8.3
+  required-modules: _uuid _json
+  static: openssl:3.5.10 readline:8.3 ncurses:6.6
+  version: 3.14.6
+"""
+
+# Manifests prior to v2.3.0 don't list sub-modules, nor required modules
+SAMPLE_OLD_MANIFEST = """
+cpython:
+  static: readline:8.3
   version: 3.14.6
 """
 
@@ -116,11 +124,30 @@ def test_manifest_expectations(temp_folder):
     runez.write(".manifest.yml", SAMPLE_MANIFEST, logger=None)
     expectations = Cpython.manifest_expectations(".")
     assert sorted(str(x) for x in expectations.values()) == [
-        "_curses (ncurses static)",  # Versions of sub-modules are not recorded in manifest
+        "_curses (ncurses:6.6 static)",
         "_hashlib (openssl:3.5.10 static)",
+        "_json (required)",
         "_ssl (openssl:3.5.10 static)",
+        "_uuid (required)",
         "readline (readline:8.3 static)",
     ]
+
+    runez.write(".manifest.yml", SAMPLE_OLD_MANIFEST, logger=None)
+    expectations = Cpython.manifest_expectations(".")
+    assert sorted(str(x) for x in expectations.values()) == ["_curses (ncurses static)", "readline (readline:8.3 static)"]
+
+
+def test_build_information(temp_folder):
+    runez.write("pp.yml", "cpython-required-modules: _uuid,pyexpat _uuid", logger=None)
+    PPG.grab_config("pp.yml", target="macos-arm64")
+    builder = python_builder("readline")
+    assert builder.required_modules == ["_uuid", "pyexpat"]
+    info = dict(builder.build_information())["cpython"]
+    assert isinstance(info, dict)
+    static = str(info["static"]).split()
+    assert static[:2] == ["readline:8.3", "ncurses:6.6"]  # Sub-modules included, right after their parent
+    assert {"openssl:3.5.10", "zstd:1.6.0", "mpdec:4.0.1"} <= set(static)  # Auto-selected (more depending on host)
+    assert info["required-modules"] == "_uuid pyexpat"
 
 
 def test_inspect_strict(cli):
@@ -135,9 +162,28 @@ def test_inspect_strict(cli):
         assert cli.succeeded
         assert "✅" in cli.logged
 
+        # Required modules not inspected by default get inspected too
+        manifest_expectations.return_value = {"_json": ModuleExpectation("_json"), "zlib": ModuleExpectation("zlib")}
+        manifest_expectations.return_value["_json"].is_required = True
+        cli.run("inspect", "invoker", "-s")
+        assert cli.succeeded
+        assert " _json " in cli.logged
+
 
 def test_smoke_markers():
     assert list(module_info("zlib", version="1.3", smoke="passed").report_rows()) == [("zlib", "✅ 1.3")]
     rows = list(module_info("zlib", version="1.3", smoke="failed", problem="oops").report_rows())
     assert rows == [("zlib", "❌ 1.3 broken: oops")]
     assert list(module_info("pip", version="26.0").report_rows()) == [("pip", "   26.0")]  # No smoke test
+
+
+def test_version_mismatch_marker():
+    info = module_info("_zstd", version="1.6.0", version_field="zstd_version", smoke="passed")
+    expectations = {"_zstd": ModuleExpectation("_zstd", "zstd", LinkerOutcome.static, "1.6.1")}
+    ModuleExpectation.annotate(expectations, {"_zstd": info})
+    assert list(info.report_rows()) == [("_zstd", "⚠️ 1.6.0 Expected 1.6.1")]
+
+    ModuleExpectation.annotate(expectations, None)  # No-op when inspection failed (or in dryrun mode)
+    info = module_info("_zstd", version="1.6.1", version_field="zstd_version", smoke="passed")
+    ModuleExpectation.annotate(expectations, {"_zstd": info})
+    assert list(info.report_rows()) == [("_zstd", "✅ 1.6.1")]

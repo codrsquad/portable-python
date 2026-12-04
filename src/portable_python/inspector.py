@@ -149,6 +149,7 @@ class ModuleInfo:
         self.note = payload.get("note")
         self.problem = payload.get("problem")  # Module imports, but its smoke test failed
         self.smoke = payload.get("smoke")  # Outcome of smoke test: 'passed', 'failed', or None if there is no smoke test
+        self.expected_version: str | None = None  # Compiled version of the C library, when another one is reported
         self.version = payload.get("version")
         self.version_field = payload.get("version_field")
 
@@ -204,7 +205,12 @@ class ModuleInfo:
         if self.problem:
             info = runez.joined(runez.red("broken: %s" % self.problem), info)
 
-        yield self.name, runez.joined(self.SMOKE_MARKERS.get(self.smoke, "  "), version, info)
+        marker = self.SMOKE_MARKERS.get(self.smoke, "  ")
+        if self.expected_version:
+            marker = "⚠️"
+            info = runez.joined(info, runez.orange(f"Expected {self.expected_version}"))
+
+        yield self.name, runez.joined(marker, version, info)
 
 
 class CLibInfo(Trackable):

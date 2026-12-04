@@ -76,7 +76,7 @@ Files written in the install folder (relative paths), set a key to `""` to not w
 
 | Key | Default | Content |
 |-----|---------|---------|
-| `build-info` | `.manifest.yml` | How the build was done: cpython version and source, selected modules, `./configure` args, compilation info (date, host, `compiled-by`), and `additional-info`. |
+| `build-info` | `.manifest.yml` | How the build was done: cpython version and source, compiled external modules (`static`, with their versions, sub-modules included), `required-modules`, `./configure` args, compilation info (date, host, `compiled-by`), and `additional-info`. Used by [`inspect`](/cli/inspect.md) to check modules strictly. |
 | `inspection-report` | `.inspection-report.yml` | Report of the built python's modules and `.so` files (same as the `inspect` command). |
 | `additional-info` | | Map of extra info to record in `build-info`, a value of the form `$NAME` is expanded from env var `NAME`. |
 

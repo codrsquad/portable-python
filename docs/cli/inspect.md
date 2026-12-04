@@ -17,7 +17,7 @@ portable-python inspect [OPTIONS] PATH
 Worth knowing (`--help` for the full flag list):
 
 - It **exits non-zero** when it finds a portability problem, so it works as a CI gate.
-- Modules are [smoke tested](/concepts/module-checks.md): ✅ passed, ❌ failed, no marker when there's no smoke test. For a python built by portable-python (with a build-info manifest), modules relying on what the build compiled must work, otherwise `inspect` exits non-zero.
+- Modules are [smoke tested](/concepts/module-checks.md): ✅ passed, ❌ failed, ⚠️ another library version than the one compiled, no marker when there's no smoke test. For a python built by portable-python (with a build-info manifest), modules relying on what the build compiled must work, otherwise `inspect` exits non-zero.
 - `--modules/-m` **replaces** the list of modules to inspect (`-m tkinter` shows only `tkinter`, and skips the `.so` check), a leading `+` adds to the default list instead (`-m +tkinter`).
 - `PATH` can be the special value `invoker` to inspect the python running the CLI itself.
 - `--prefix` says the build was pinned to a prefix (not portable), relaxing the check; `--verbose/-v` shows the full `.so` report.
