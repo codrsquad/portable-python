@@ -470,8 +470,7 @@ class Zstd(ModuleBuilder):
     Newer compression format present in most 3.14+ builds
     """
 
-    m_debian = "!libzstd-dev"
-    m_telltale = "{include}/zstd.h"
+    m_telltale = "{include}/zstd.h"  # No m_debian: libzstd-dev is not needed to compile zstd, and doesn't get in the way
     m_provides = "_zstd"
 
     xenv_CFLAGS = "-fPIC"
@@ -497,12 +496,12 @@ class Zstd(ModuleBuilder):
         return self.cfg_version("1.6.0")
 
     def _do_linux_compile(self):
+        # Static library only: with a shared one in deps/lib, `-lzstd` would link it, and `_zstd` would then load whatever
+        # libzstd.so.1 the host has at runtime (possibly older, eg: 1.4.8 lacks ZSTD_defaultCLevel, and `_zstd` fails to import)
         # Notably, this does not build when given a relative path.
-        self.run_make(f"prefix={os.path.abspath(self.deps)}")
-        # the libdir on the resulting .dylib on Mac is wrong, but as long as we
-        # staticly compile this doesn't need a fixup.  I got as far as:
-        # "libdir=\\$(executable_path)/../lib")
-        self.run_make("install", f"prefix={os.path.abspath(self.deps)}")
+        prefix = f"prefix={os.path.abspath(self.deps)}"
+        self.run_make("-C", "lib", "libzstd.a-release", prefix)
+        self.run_make("-C", "lib", "install-static", "install-includes", "install-pc", prefix)
 
 
 class Mpdec(ModuleBuilder):
@@ -511,8 +510,7 @@ class Mpdec(ModuleBuilder):
     3.14 still falls back, but to a deprecated (and older) bundled copy, so we build it there too
     """
 
-    m_debian = "!libmpdec-dev"
-    m_telltale = "{include}/mpdecimal.h"
+    m_telltale = "{include}/mpdecimal.h"  # No m_debian: libmpdec-dev is not needed to compile mpdecimal, and doesn't get in the way
     m_provides = "_decimal"
 
     xenv_CFLAGS = "-fPIC"

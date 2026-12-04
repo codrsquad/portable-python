@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.3.1
+
+### Fixed
+
+- linux: `_zstd` could fail to import (`undefined symbol: ZSTD_defaultCLevel`) when the build host has an older libzstd: zstd is now built static-only, as mpdecimal is, so that `_zstd` doesn't link against (and load at runtime) the host's `libzstd.so.1`
+- linux: zstd and mpdecimal were reported as broken without their debian dev package (`libzstd-dev`, `libmpdec-dev`), even though they compile from source without it (they were auto-selected for 3.14+, then failed the build report)
+
 ## v2.3.0
 
 ### Added

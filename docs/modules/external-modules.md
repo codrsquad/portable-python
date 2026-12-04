@@ -18,7 +18,7 @@ Default versions are intentionally **not** listed here, to avoid drifting from t
 |--------|-----------------|--------------------------|----------------|
 | `LibFFI` | `ctypes` | `ffi.h`, `ffi/ffi.h` | `!libffi-dev` |
 | `Zlib` | `zlib` | `zlib.h` | `!zlib1g-dev` |
-| `Zstd` | compression (zstd) | `zstd.h` | `!libzstd-dev` |
+| `Zstd` | compression (zstd) | `zstd.h` | — |
 | `Xz` | `lzma` | `lzma.h` | — |
 | `Bzip2` | `bz2` | `bzlib.h` | — |
 | `Readline` | `readline` | `readline/readline.h` | `-libreadline-dev` |
@@ -28,7 +28,7 @@ Default versions are intentionally **not** listed here, to avoid drifting from t
 | `Gdbm` | `dbm.gnu` | `gdbm.h` | `libgdbm-dev` |
 | `Uuid` | `uuid` | `uuid/uuid.h` | `+uuid-dev` |
 | `TkInter` | `tkinter` | `tk`, `tk.h` | `-tk-dev` |
-| `Mpdec` | `decimal` | `mpdecimal.h` | `!libmpdec-dev` |
+| `Mpdec` | `decimal` | `mpdecimal.h` | — |
 
 ## Linux dev-package sigils
 
@@ -36,7 +36,7 @@ The leading character on the Debian package encodes a build constraint (see [tel
 
 | Sigil | Meaning |
 |-------|---------|
-| `!` | Required to compile **at all** (`LibFFI`, `Zlib`, `Zstd`, `Mpdec`). |
+| `!` | Required to compile **at all** (`LibFFI`, `Zlib`). |
 | `+` | Required when the module is **selected** for static compile (`Sqlite`, `Uuid`). |
 | `-` | Dev package's presence **breaks** static compilation (`Readline`, `TkInter`). |
 | (none) | Detection/reporting only. |
