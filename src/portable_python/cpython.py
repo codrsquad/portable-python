@@ -7,10 +7,10 @@ import shutil
 import runez
 import yaml
 
-from portable_python import LOG, patch_file, patch_folder, PPG, PythonBuilder
+from portable_python import LinkerOutcome, LOG, ModuleBuilder, ModuleCollection, patch_file, patch_folder, PPG, PythonBuilder
 from portable_python.external.xcpython import Bdb, Bzip2, Gdbm, LibFFI, Mpdec, Openssl, Readline, Sqlite, Uuid, Xz, Zlib, Zstd
 from portable_python.external.xtkinter import TkInter
-from portable_python.inspector import LibAutoCorrect, PythonInspector
+from portable_python.inspector import LibAutoCorrect, ModuleInfo, PythonInspector
 
 # https://github.com/docker-library/python/issues/160
 PGO_TESTS = """
@@ -24,6 +24,111 @@ test_struct test_threading test_time test_traceback test_unicode
 RX_MAKEFILE_COMPILER = re.compile(r"^(CC|CXX|LDSHARED|LDCXXSHARED)=[ \t]*(.*?)[ \t]*$", flags=re.MULTILINE)
 # Compiler wrappers that may exist on the build host only, recording them in sysconfig is worth a warning
 RX_COMPILER_WRAPPER = re.compile(r"\b(ccache|sccache|distcc)\b")
+RX_LIBRARY_VERSION = re.compile(r"\d+(\.\d+)+[a-z]?")
+
+
+class ModuleExpectation:
+    """
+    What is expected of a python module in the final build, depending on what the build was asked to provide:
+    - modules relying on an external module compiled by this build (static), or listed in `cpython-required-modules`,
+      must import and pass their smoke test (with the version that was compiled, when the module reports it)
+    - modules relying on a library found on the build host (shared) are reported with a warning if they don't work
+    """
+
+    def __init__(self, name: str, provider: str | None = None, outcome: LinkerOutcome | None = None, compiled: str | None = None):
+        """
+        Parameters
+        ----------
+        name : str
+            Name of python module
+        provider : str | None
+            Name of the external module this python module relies on (if any), eg: 'openssl' for '_ssl'
+        outcome : LinkerOutcome | None
+            How the build provided that external module
+        compiled : str | None
+            Version of the external module that was compiled (if known)
+        """
+        self.name = name
+        self.provider = provider
+        self.outcome = outcome
+        self.compiled = compiled
+        self.is_required = False  # Listed in `cpython-required-modules`
+
+    def __repr__(self):
+        if self.provider and self.outcome:
+            return "%s (%s %s)" % (self.name, runez.joined(self.provider, self.compiled, delimiter=":"), self.outcome.name)
+
+        return f"{self.name} (required)"
+
+    @property
+    def is_strict(self) -> bool:
+        """Does this module have to work for the build to succeed?"""
+        return self.is_required or self.outcome is LinkerOutcome.static
+
+    def problem(self, info: ModuleInfo | None) -> str | None:
+        if info is None or info.is_absent:
+            return runez.joined("absent", info and info.note and f"({info.note})")
+
+        if info.problem:
+            return f"broken: {info.problem}"
+
+        if self.is_version_mismatch(info):
+            return f"reports version '{info.library_version}', instead of compiled {self.compiled}"
+
+        return None
+
+    def is_version_mismatch(self, info: ModuleInfo) -> bool:
+        """Check whether `info` reports another version of the C library than the one that was compiled"""
+        if self.compiled and self.outcome is LinkerOutcome.static and info.library_version:
+            return not self.versions_match(self.compiled, info.library_version)
+
+        return False
+
+    @staticmethod
+    def annotate(expectations: dict[str, "ModuleExpectation"], module_info: dict[str, ModuleInfo] | None):
+        """Let reported modules show which version was expected, when another one is reported"""
+        if not module_info:
+            return
+
+        for name, expectation in expectations.items():
+            info = module_info.get(name)
+            if info and expectation.is_version_mismatch(info):
+                info.expected_version = expectation.compiled
+
+    @staticmethod
+    def require(expectations: dict[str, "ModuleExpectation"], names: list[str]):
+        """Mark modules with given `names` as required (they must work, regardless of how they're provided)"""
+        for name in names:
+            expectation = expectations.get(name)
+            if expectation is None:
+                expectation = expectations[name] = ModuleExpectation(name)
+
+            expectation.is_required = True
+
+    @staticmethod
+    def failures(expectations: dict[str, "ModuleExpectation"], module_info: dict[str, ModuleInfo]) -> list[str]:
+        """Problems with strictly expected modules, other problems are logged as warnings"""
+        failed = []
+        for name, expectation in sorted(expectations.items()):
+            problem = expectation.problem(module_info.get(name))
+            if problem:
+                if expectation.is_strict:
+                    failed.append(f"{expectation}: {problem}")
+
+                else:
+                    LOG.warning("Module %s: %s", expectation, problem)
+
+        return failed
+
+    @staticmethod
+    def versions_match(compiled: str, reported: str) -> bool:
+        """Modules may report a shorter version than the one compiled (eg: tcl '8.6' for 8.6.18), or a longer one"""
+        m = RX_LIBRARY_VERSION.search(reported)
+        if not m:
+            return True  # Nothing to compare
+
+        reported = m.group(0)
+        return compiled == reported or compiled.startswith(f"{reported}.") or reported.startswith(f"{compiled}.")
 
 
 def represented_yaml(key_value_pairs):
@@ -68,7 +173,8 @@ class Cpython(PythonBuilder):
             {
                 "prefix": self.setup.prefix,
                 "source": self.url,
-                "static": runez.joined(self.modules.selected) or None,
+                "static": runez.joined(self.compiled_modules) or None,
+                "required-modules": runez.joined(self.required_modules) or None,
                 "target": PPG.target,
                 "version": self.version,
             },
@@ -360,10 +466,87 @@ class Cpython(PythonBuilder):
         PPG.config.cleanup_configured_globs("Pass 2", self, "cpython-clean-2nd-pass", "cpython-clean")
         self._apply_pep668()
 
-        py_inspector = PythonInspector(self.install_folder)
+        expectations = self.module_expectations()
+        additional = sorted(x for x in expectations if x not in PythonInspector.default.split(","))
+        py_inspector = PythonInspector(self.install_folder, modules=additional and "+%s" % ",".join(additional))
+        ModuleExpectation.annotate(expectations, py_inspector.module_info)
         print(py_inspector.represented())
         problem = py_inspector.full_so_report.get_problem(portable=not is_shared)
         runez.abort_if(problem and self.setup.x_debug != "direct-finalize", "Build failed: %s" % problem)
+        self.check_modules(py_inspector, expectations)
+
+    @property
+    def compiled_modules(self) -> list[ModuleBuilder]:
+        """External modules compiled by this build, sub-modules included (eg: ncurses, for readline)"""
+
+        def compiled(modules):
+            for module in modules.selected:
+                yield module
+                yield from compiled(module.modules)
+
+        return list(compiled(self.modules))
+
+    @property
+    def required_modules(self) -> list[str]:
+        """Python modules that must work in the final build, as configured via `cpython-required-modules`"""
+        required = runez.flattened(PPG.config.get_value("cpython-required-modules"), split=True)
+        return runez.flattened(required, split=",", unique=True)
+
+    def module_expectations(self) -> dict[str, ModuleExpectation]:
+        """Python modules to check in the final build, see `ModuleExpectation`"""
+        result = {}
+        for module in self.modules.candidates:
+            outcome, _ = module.linker_outcome(is_selected=module in self.modules.selected)
+            if outcome in (LinkerOutcome.static, LinkerOutcome.shared):
+                for provider in (module, *module.modules.candidates):  # Sub-modules share the outcome of their parent
+                    compiled = str(provider.version) if outcome is LinkerOutcome.static else None
+                    for name in provider.m_provides.split():
+                        result[name] = ModuleExpectation(name, provider.m_name, outcome, compiled)
+
+        ModuleExpectation.require(result, self.required_modules)
+        return result
+
+    @classmethod
+    def manifest_expectations(cls, install_folder) -> dict[str, ModuleExpectation]:
+        """
+        Get the expectations for an existing python installation that was built by portable-python,
+        from the external modules it compiled, as recorded in its build-info manifest (if any)
+        """
+        info_path = PPG.config.get_value("manifest", "build-info")
+        path = install_folder and info_path and os.path.join(install_folder, info_path)
+        if not path or not os.path.exists(path):
+            return {}
+
+        with open(path) as fh:
+            manifest = yaml.safe_load(fh) or {}
+
+        cpython = manifest.get("cpython") or {}
+        static = runez.flattened(cpython.get("static"), split=True)
+        compiled = dict(x.partition(":")[::2] for x in static)  # Of the form 'openssl:3.5.10'
+        result = {}
+        for module_class in cls.candidate_modules():
+            if ModuleCollection.get_module_name(module_class) in compiled:
+                # Sub-modules are compiled along with their parent (manifests prior to v2.3.0 don't list them)
+                for provider_class in (module_class, *module_class.candidate_modules()):
+                    provider = ModuleCollection.get_module_name(provider_class)
+                    for name in provider_class.m_provides.split():
+                        result[name] = ModuleExpectation(name, provider, LinkerOutcome.static, compiled.get(provider) or None)
+
+        ModuleExpectation.require(result, runez.flattened(cpython.get("required-modules"), split=True))
+        return result
+
+    def check_modules(self, py_inspector: PythonInspector, expectations: dict[str, ModuleExpectation]):
+        if self.setup.x_debug == "direct-finalize":
+            return
+
+        module_info = py_inspector.module_info
+        if module_info is None:
+            runez.abort_if(not runez.DRYRUN, f"Can't check modules, inspection failed: {py_inspector.output}")
+            return
+
+        failed = ModuleExpectation.failures(expectations, module_info)
+        if failed:
+            runez.abort("Build failed, modules not working as expected:\n  %s" % "\n  ".join(failed))
 
     def _apply_pep668(self):
         """

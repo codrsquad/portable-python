@@ -414,6 +414,7 @@ class ModuleBuilder:
     m_build_cwd: str | None = None  # Optional: relative (to unpacked source) folder where to run configure/make from
     m_debian: str | None = None  # Optional: debian package, prefixed with "!": required, "+": required if selected, "-": prevents static
     m_include: str | None = None  # Optional: subfolder to automatically list in CPATH when this module is active
+    m_provides: str = ""  # Optional: python modules relying on this external module (space separated), checked post-build
     m_telltale: str = ""  # Optional: file(s) that, if present, indicate this module is installed (space separated)
 
     setup: BuildSetup

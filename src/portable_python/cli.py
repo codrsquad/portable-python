@@ -6,6 +6,7 @@ from runez.pyenv import PythonSpec
 from runez.render import PrettyTable
 
 from portable_python import BuildSetup, PPG, required_python_spec
+from portable_python.cpython import Cpython, ModuleExpectation
 from portable_python.inspector import LibAutoCorrect, PythonInspector
 
 LOG = logging.getLogger(__name__)
@@ -78,11 +79,23 @@ def inspect(modules, verbose, prefix, skip_so, path):
 
     inspector = PythonInspector(path, modules=modules)
     runez.abort_if(inspector.python.problem, "%s: %s" % (runez.red(path), inspector.python.problem))
+    # For a python built by portable-python: modules relying on external modules it compiled must work (and required ones)
+    expectations = Cpython.manifest_expectations(inspector.install_folder)
+    additional = sorted(x for x in expectations if x not in PythonInspector.default.split(","))
+    if additional and not modules:
+        inspector = PythonInspector(path, modules="+%s" % ",".join(additional))
+
+    ModuleExpectation.annotate(expectations, inspector.module_info)
     print(runez.blue(inspector.python))
     print(inspector.represented(verbose=verbose))
     if not skip_so and (not modules or modules == "all"):
         problem = inspector.full_so_report.get_problem(portable=not prefix)
         runez.abort_if(problem)
+
+    if inspector.module_info:
+        expectations = {k: v for k, v in expectations.items() if k in inspector.module_info}
+        failed = ModuleExpectation.failures(expectations, inspector.module_info)
+        runez.abort_if(failed, "Modules not working as expected:\n  %s" % "\n  ".join(failed))
 
 
 @main.command(name="list")

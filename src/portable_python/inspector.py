@@ -4,7 +4,7 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import runez
 from runez.render import PrettyTable
@@ -138,6 +138,7 @@ class LibAutoCorrect:
 
 class ModuleInfo:
     _regex = re.compile(r"^(.*?)\s*(\S+/(lib(64)?/.*))$")
+    SMOKE_MARKERS: ClassVar[dict[str | None, str]] = {"passed": "✅", "failed": "❌"}  # Blank (2 chars wide) without smoke test
 
     def __init__(self, inspector: "PythonInspector", name: str, payload: dict[str, Any]):
         self.inspector = inspector
@@ -146,11 +147,26 @@ class ModuleInfo:
         path = payload.get("path")
         self.filepath = runez.to_path(path) if path else None
         self.note = payload.get("note")
+        self.problem = payload.get("problem")  # Module imports, but its smoke test failed
+        self.smoke = payload.get("smoke")  # Outcome of smoke test: 'passed', 'failed', or None if there is no smoke test
+        self.expected_version: str | None = None  # Compiled version of the C library, when another one is reported
         self.version = payload.get("version")
         self.version_field = payload.get("version_field")
 
     def __repr__(self):
         return runez.short(self.filepath)
+
+    @property
+    def is_absent(self) -> bool:
+        return self.version == "*absent*"
+
+    @property
+    def library_version(self) -> str | None:
+        """Version of the C library this module was built with (not the version of the python module itself), if reported"""
+        if self.version_field not in (None, "__version__", "version", "VERSION"):
+            return self.version
+
+        return None
 
     @runez.cached_property
     def additional_info(self) -> "SoInfo | str | None":
@@ -183,10 +199,18 @@ class ModuleInfo:
         if isinstance(info, SoInfo):
             info = info.represented()
 
-        else:
+        elif info:
             info = runez.short(info)
 
-        yield self.name, runez.joined(version, info)
+        if self.problem:
+            info = runez.joined(runez.red("broken: %s" % self.problem), info)
+
+        marker = self.SMOKE_MARKERS.get(self.smoke, "  ")
+        if self.expected_version:
+            marker = "⚠️"
+            info = runez.joined(info, runez.orange(f"Expected {self.expected_version}"))
+
+        yield self.name, runez.joined(marker, version, info)
 
 
 class CLibInfo(Trackable):
@@ -383,7 +407,9 @@ def get_lib_type(install_folder, path, basename) -> LibType:
 
 
 class PythonInspector:
-    default = "_bz2,_ctypes,_curses,_decimal,_dbm,_gdbm,_lzma,_tkinter,_sqlite3,_ssl,_uuid,_zstd,pip,readline,pyexpat,setuptools,zlib"
+    default = (
+        "_bz2,_ctypes,_curses,_decimal,_dbm,_gdbm,_hashlib,_lzma,_tkinter,_sqlite3,_ssl,_uuid,_zstd,pip,readline,pyexpat,setuptools,zlib"
+    )
     additional = "_asyncio,_functools,_tracemalloc,dbm.gnu,ensurepip,ossaudiodev,spwd,sys,tkinter,venv,wheel"
 
     def __init__(self, spec, modules=None):

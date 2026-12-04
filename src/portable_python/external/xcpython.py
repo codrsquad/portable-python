@@ -16,6 +16,7 @@ class Bdb(ModuleBuilder):
     m_build_cwd = "build_unix"
     m_debian = "libgdbm-compat-dev"
     m_telltale = "{include}/dbm.h"
+    m_provides = "_dbm"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -51,6 +52,7 @@ class Bzip2(ModuleBuilder):
     """
 
     m_telltale = "{include}/bzlib.h"
+    m_provides = "_bz2"
 
     def auto_select_reason(self):
         if PPG.target.is_macos and self.setup.python_spec.version < "3.8":
@@ -81,6 +83,7 @@ class Gdbm(ModuleBuilder):
 
     m_debian = "libgdbm-dev"
     m_telltale = "{include}/gdbm.h"
+    m_provides = "_gdbm"
 
     @property
     def url(self):
@@ -124,6 +127,7 @@ class LibFFI(ModuleBuilder):
 
     m_debian = "!libffi-dev"
     m_telltale = "{include}/ffi.h {include}/ffi/ffi.h"
+    m_provides = "_ctypes"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -164,6 +168,7 @@ class Openssl(ModuleBuilder):
 
     m_include = "openssl"
     m_telltale = "{include}/openssl/ssl.h"
+    m_provides = "_ssl _hashlib"
 
     def auto_select_reason(self):
         if PPG.target.is_macos:
@@ -207,6 +212,7 @@ class Openssl(ModuleBuilder):
 
 class Ncurses(ModuleBuilder):
     m_include = "ncursesw"
+    m_provides = "_curses"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -261,6 +267,7 @@ class Readline(ModuleBuilder):
     m_debian = "-libreadline-dev"
     m_include = "readline"
     m_telltale = "{include}/readline/readline.h"
+    m_provides = "readline"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -306,6 +313,7 @@ class Sqlite(ModuleBuilder):
 
     m_debian = "+libsqlite3-dev"
     m_telltale = "{include}/sqlite3.h"
+    m_provides = "_sqlite3"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -350,6 +358,7 @@ class Uuid(ModuleBuilder):
     m_debian = "+uuid-dev"
     m_include = "uuid"
     m_telltale = "{include}/uuid/uuid.h"
+    m_provides = "_uuid"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -380,6 +389,7 @@ class Uuid(ModuleBuilder):
 
 class Xz(ModuleBuilder):
     m_telltale = "{include}/lzma.h"
+    m_provides = "_lzma"
 
     def auto_select_reason(self):
         if not self.resolved_telltale:
@@ -423,6 +433,7 @@ class Zlib(ModuleBuilder):
 
     m_debian = "!zlib1g-dev"
     m_telltale = "{include}/zlib.h"
+    m_provides = "zlib"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -461,6 +472,7 @@ class Zstd(ModuleBuilder):
 
     m_debian = "!libzstd-dev"
     m_telltale = "{include}/zstd.h"
+    m_provides = "_zstd"
 
     xenv_CFLAGS = "-fPIC"
 
@@ -501,6 +513,7 @@ class Mpdec(ModuleBuilder):
 
     m_debian = "!libmpdec-dev"
     m_telltale = "{include}/mpdecimal.h"
+    m_provides = "_decimal"
 
     xenv_CFLAGS = "-fPIC"
 
