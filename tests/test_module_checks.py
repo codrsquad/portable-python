@@ -187,3 +187,17 @@ def test_version_mismatch_marker():
     info = module_info("_zstd", version="1.6.1", version_field="zstd_version", smoke="passed")
     ModuleExpectation.annotate(expectations, {"_zstd": info})
     assert list(info.report_rows()) == [("_zstd", "✅ 1.6.1")]
+
+
+def test_linux_static_only_modules(temp_folder):
+    # zstd and mpdec compile from source without their debian dev package (and its presence doesn't get in the way)
+    PPG.grab_config(target="linux-x86_64")
+    builder = python_builder()
+    for name in ("zstd", "mpdec"):
+        module = builder.modules.module_by_name[name]
+        module.resolved_telltale = None  # No dev package installed
+        assert module.linker_outcome(is_selected=True) == (LinkerOutcome.static, None)
+        assert module.linker_outcome(is_selected=False) == (LinkerOutcome.absent, None)
+        module.resolved_telltale = "/usr/include/foo.h"  # Dev package installed
+        assert module.linker_outcome(is_selected=True) == (LinkerOutcome.static, None)
+        assert module.linker_outcome(is_selected=False) == (LinkerOutcome.shared, None)

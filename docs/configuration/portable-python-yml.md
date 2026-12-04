@@ -66,7 +66,6 @@ Replace `{module}` with the lowercased module name (e.g. `openssl`):
 | `{module}-configure` | **Replace** the default configure args (space-separated, shell-style quoting; `$lib_dir` and `$lib64_dir` substituted). |
 | `{module}-http-headers` | Headers for the download (env vars expanded). |
 | `{module}-patches` | Source patches to apply before compiling. |
-| `{module}-debian` | Debian package name for dependency detection. |
 
 The `cpython-clean*` globs can also be given per platform, with a `-{platform}` suffix (eg: `cpython-clean-1st-pass-linux`), applied in addition to the generic ones.
 

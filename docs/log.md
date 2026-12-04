@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+* **Update**: [Configuration](/configuration/portable-python-yml.md): removed the `{module}-debian` key, which doesn't exist (the debian package of a module is declared in code, via `m_debian`).
+* **Update**: [External modules](/modules/external-modules.md): `Zstd` and `Mpdec` have no Linux dev package constraint (they compile from source without it).
 * **Update**: [Module checks](/concepts/module-checks.md) and [configuration](/configuration/portable-python-yml.md): the build-info manifest records compiled sub-modules and `required-modules`, used by `inspect`.
 * **Update**: [Module checks](/concepts/module-checks.md) and [inspect](/cli/inspect.md): smoke test markers in the `inspect` report, strict checks for pythons built by portable-python (via their manifest), `-m` replaces the default module list.
 * **Creation**: Added [module checks](/concepts/module-checks.md): python modules of a fresh build are smoke tested, strictly for what the build provides (`m_provides`, `cpython-required-modules`), with a warning for the rest.
