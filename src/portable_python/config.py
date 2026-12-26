@@ -162,6 +162,7 @@ class Config:
 
     def config_files_report(self):
         """One-liner describing which config files are used, if any"""
+        # 🐞 Known issue: the last file is left out, and a single one is reported as "no config" (the defaults used to be last here)
         if len(self._sources) > 1:
             return "Config files: %s" % runez.joined(self._sources[:-1], delimiter=", ")
 

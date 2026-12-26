@@ -277,6 +277,7 @@ class Readline(ModuleBuilder):
 
     @property
     def url(self):
+        # 🐞 Known issue: plain http, with no checksum: a tampered download would go unnoticed, use https as for the other modules
         return self.cfg_url(self.version) or f"http://ftpmirror.gnu.org/gnu/readline/readline-{self.version}.tar.gz"
 
     @property

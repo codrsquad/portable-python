@@ -554,6 +554,7 @@ class Cpython(PythonBuilder):
         Additionally:
         - Delete bin/pip* if they exist
         - mark `site-packages/` as read-only if it exists, this will force any '-mpip install' to imply `--user`.
+          🐞 Known issue: this isn't implemented, remove it from here if it's not needed
         """
         content = PPG.config.get_value("cpython-pep668-externally-managed")
         if not content:
