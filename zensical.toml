@@ -1,0 +1,103 @@
+# The user guide, published at https://codrsquad.github.io/portable-python/ by .github/workflows/guide.yml
+# Preview locally: `tox -e guide -- serve` (or `uvx zensical serve`), then open http://localhost:8000/portable-python/
+[project]
+site_name = "portable-python"
+site_description = "Compile a Python that runs from any folder, and check that any Python installation is portable"
+site_url = "https://codrsquad.github.io/portable-python/"
+repo_url = "https://github.com/codrsquad/portable-python"
+repo_name = "codrsquad/portable-python"
+edit_uri = "edit/main/guide/"
+docs_dir = "guide"
+site_dir = ".tox/guide-site"
+copyright = "MIT licensed"
+extra_css = ["assets/extra.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Get started" = "start.md" },
+  { "Build" = [
+    { "Build a Python" = "build.md" },
+    { "Choose the modules" = "modules.md" },
+    { "Write your config" = "config.md" },
+  ] },
+  { "Check" = [
+    { "Is it portable?" = "inspect.md" },
+  ] },
+  { "Reference" = [
+    { "Commands" = "commands.md" },
+    { "Settings" = "settings.md" },
+    { "Use it from Python" = "library.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.integrate",
+]
+
+[project.theme.icon]
+logo = "lucide/package"
+repo = "fontawesome/brands/github"
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "deep-orange"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "deep-orange"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/codrsquad/portable-python"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/python"
+link = "https://pypi.org/project/portable-python/"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true

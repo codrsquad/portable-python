@@ -1,0 +1,79 @@
+/* A few touches on top of the theme: a hero on the home page, terminal snippets in portable-python's own colors */
+
+:root {
+  --pp-term-bg: #1e1f24;
+  --pp-term-fg: #d6d8de;
+}
+
+/* Home page hero */
+.pp-hero {
+  margin: 0.5rem 0 1.5rem;
+}
+.pp-hero h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.4rem;
+}
+.pp-hero .pp-tagline {
+  font-size: 1.15rem;
+  opacity: 0.85;
+  margin-top: 0;
+}
+.pp-hero .md-button {
+  margin: 0.3rem 0.4rem 0.3rem 0;
+}
+
+/* A terminal window, for output shown in color: <pre class="pp-term"> */
+pre.pp-term {
+  background: var(--pp-term-bg);
+  color: var(--pp-term-fg);
+  border-radius: 0.5rem;
+  padding: 2.1rem 1.2rem 1rem;
+  position: relative;
+  overflow-x: auto;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 15%);
+}
+pre.pp-term::before {  /* The three window buttons */
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  left: 1rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: 1rem 0 0 #febc2e, 2rem 0 0 #28c840;
+}
+pre.pp-term code {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+/* portable-python's colors, as a terminal shows them */
+.pp-term .p { color: #8a8f99; }                         /* prompt */
+.pp-term .blue { color: #61afef; }                      /* system library, built-in */
+.pp-term .bold { font-weight: 700; }
+.pp-term .brown { color: #d19a66; }                     /* library from elsewhere */
+.pp-term .green { color: #5fd75f; }
+.pp-term .orange { color: #ff8700; }                    /* absent */
+.pp-term .red { color: #e06c75; }
+
+/* Terminal output isn't for copying: no copy button on it */
+pre.pp-term .md-code__nav {
+  display: none;
+}
+
+/* Home page cards: two by two on a wide screen */
+@media screen and (min-width: 45em) {
+  .md-typeset .grid.pp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Pages are short: no table of contents, the navigation lists pages only */
+.md-nav.md-nav--secondary {  /* !important: the theme shows it under the active page, more specifically */
+  display: none !important;
+}

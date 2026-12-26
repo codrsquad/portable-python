@@ -44,20 +44,14 @@ cpython-additional-packages:
 
 # Uncomment to override the ./configure arguments for a dependency
 # Note: this will replace the default arguments, not extend them
-# Note: the string "$deps_lib" will be replaced with the output libs directory for the module
+# Note: the string "$lib_dir" will be replaced with the folder where modules get installed (and "$lib64_dir" with its lib64 variant)
 # openssl-configure: -v --openssldir=/etc/ssl no-shared no-idea no-tests no-dso
 
 # Note: It's also possible to set configure args per platform/arch
 # linux:
-  # openssl-configure: --with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo
+#   ncurses-configure: --disable-shared --enable-static --with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo
 # macos:
-  # openssl-configure: --with-terminfo-dirs=/usr/share/terminfo
-
-# Note: you can also use one argument per line syntax
-# openssl-configure:
-#  - -v
-#  - --openssldir=/etc/ssl
-
+#   ncurses-configure: --disable-shared --enable-static --with-terminfo-dirs=/usr/share/terminfo
 
 # Uncomment if you need to patch the source code of a module before compiling it
 #cpython-modules: zlib

@@ -56,4 +56,5 @@ jobs:
         python-version: "3.14"
 
     - uses: astral-sh/setup-uv@v10.4.2
-    - run: uvx --with tox-uv tox -e style,ty,pyrefly,pyright,mypy,zuban
+    - run: uvx --with tox-uv tox -e style,docs,ty,pyrefly,pyright,mypy,zuban
+    - run: uvx --with tox-uv tox -e links -- --offline  # Never fails for a site that's down

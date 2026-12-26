@@ -1,11 +1,3 @@
----
-type: Report
-title: Type checker findings
-description: What introducing multiple type checkers found in v2.0.2, and what v2.1 changed in response (bugs, design, minor).
-tags: [report, type-checking, ci, quality]
-timestamp: 2026-10-09T00:00:00Z
----
-
 # Type checking: v2.0.2 → v2.1
 
 What v2.1 changed in response to type checker findings on v2.0.2.
@@ -25,9 +17,9 @@ What v2.1 changed in response to type checker findings on v2.0.2.
 - **Actionable**: v2.0.2 findings resolved by a change in v2.1.
 - **Bugs**, **Design**, **Minor**: how many of the changes listed under [Bug fixes](#bug-fixes),
   [Design](#design) and [Minor](#minor) the checker spotted.
-- basedpyright counts include its warnings: 110 errors + 2,869 warnings on v2.0.2, 5 + 2,571 on
-  v2.1. Its 5 remaining errors are import cycles (`__init__` ↔ `versions` ↔ `cpython` ↔
-  `inspector`). basedpyright is available locally (`tox -e basedpyright`), see [CI/CD](/guides/ci-cd.md)
+- basedpyright counts include its warnings: 110 errors + 2,869 warnings on v2.0.2, 5 + 2,571 on v2.1.
+  Its 5 remaining errors are import cycles (`__init__` ↔ `versions` ↔ `cpython` ↔ `inspector`).
+  basedpyright is available locally (`tox -e basedpyright`), see [contributing](./contributing.md#tests)
   for which checkers gate CI.
 - v2.1's zeros need runez 5.10.1, which fixed an annotation portable-python tripped on (see
   [Fixed in runez](#fixed-in-runez)).

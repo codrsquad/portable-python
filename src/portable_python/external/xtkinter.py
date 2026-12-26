@@ -107,6 +107,8 @@ class TkInter(ModuleBuilder):
     - linux: X11 required, not sure what else
     """
 
+    # 🐞 Known issue: on macos, the SDK's tk.h makes this module 'shared', but its Tcl/Tk is 8.5.9 and cpython needs 8.5.12+
+    # It can't be used, so don't detect it: the outcome should be 'absent' (docs/module-checks.md has this as an example, update it too)
     m_debian = "-tk-dev"
     m_telltale = "{include}/tk {include}/tk.h"
     m_provides = "_tkinter"
